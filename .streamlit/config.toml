@@ -1,0 +1,14 @@
+[server]
+# Only accept connections from this computer (the app runs generated code).
+address = "localhost"
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+# Hide developer-only controls such as "Deploy".
+toolbarMode = "minimal"
+
+[theme]
+primaryColor = "#2f6fdf"

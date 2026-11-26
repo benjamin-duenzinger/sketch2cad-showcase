@@ -1,0 +1,28 @@
+# Secrets - never commit
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Generated CAD output, user projects and local spending ledger
+/output/
+/projects/
+/usage/
+*.step
+*.stl
+
+# Local tool config
+.claude/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Bundled example outputs
+!examples/*.step

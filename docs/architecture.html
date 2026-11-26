@@ -1,0 +1,345 @@
+<title>sketch2cad Architecture</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: a drafting sheet - a title block on top, then sections read like drawing notes, one column with a wide figure band. */
+:root {
+  --paper: #f5f7f9;
+  --sheet: #ffffff;
+  --ink: #18212b;
+  --muted: #5a6876;
+  --rule: #d3dbe3;
+  --accent: #1f5fa8;
+  --accent-soft: #e4edf8;
+  --ok: #24764a;
+  --warn: #9a5b12;
+  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #10161d; --sheet: #161e27; --ink: #e3e9ef; --muted: #98a6b4; --rule: #2c3845;
+    --accent: #7db3ee; --accent-soft: #1b2b3e; --ok: #6fca97; --warn: #e3a95c; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #10161d; --sheet: #161e27; --ink: #e3e9ef; --muted: #98a6b4; --rule: #2c3845;
+  --accent: #7db3ee; --accent-soft: #1b2b3e; --ok: #6fca97; --warn: #e3a95c; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 48px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.6rem; font-weight: 600; }
+h3 { font-size: 1.1rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--font-mono); font-size: 0.88em; }
+code { background: var(--accent-soft); padding: 1px 5px; border-radius: 3px; }
+a { color: var(--accent); }
+.label {
+  font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted);
+}
+section { display: grid; gap: 18px; }
+.section-head { display: flex; align-items: baseline; gap: 14px; border-bottom: 1px solid var(--rule); padding-bottom: 8px; }
+.section-head .label { color: var(--accent); }
+
+/* Header */
+header { display: grid; gap: 22px; }
+.lede { font-size: 1.2rem; color: var(--ink); max-width: 60ch; }
+.lede strong { color: var(--accent); font-weight: 600; }
+
+/* Input -> output figure */
+.io { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 14px; align-items: center; }
+figure { margin: 0; display: grid; gap: 8px; min-width: 0; }
+figure img { width: 100%; height: auto; display: block; border: 1px solid var(--rule); background: #fff; border-radius: 2px; }
+figcaption { font-size: 0.85rem; color: var(--muted); }
+.io .arrow { font-family: var(--font-mono); color: var(--accent); font-size: 1.4rem; }
+@media (max-width: 720px) {
+  .io { grid-template-columns: 1fr; }
+  .io .arrow { transform: rotate(90deg); justify-self: center; }
+}
+
+/* Pipeline diagram */
+.diagram { overflow-x: auto; background: var(--sheet); border: 1px solid var(--rule); padding: 12px; }
+.diagram svg { display: block; min-width: 760px; width: 100%; height: auto; }
+.diagram .box { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.5; }
+.diagram .box.core { fill: var(--accent-soft); stroke: var(--accent); }
+.diagram .t { fill: var(--ink); font-family: var(--font-display); font-size: 15px; font-weight: 600; }
+.diagram .s { fill: var(--muted); font-family: var(--font-mono); font-size: 11px; }
+.diagram .ln { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+.diagram .loop { stroke: var(--accent); stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+.diagram .ll { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; }
+.diagram .head { fill: var(--ink); }
+.diagram .head.a { fill: var(--accent); }
+
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.step { display: grid; gap: 6px; align-content: start; padding-top: 10px; border-top: 2px solid var(--ink); }
+.step .n { font-family: var(--font-mono); color: var(--accent); font-size: 0.8rem; }
+.step p { font-size: 0.95rem; color: var(--muted); }
+ul.pts { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 0.95rem; color: var(--muted); }
+ul.pts li::marker { color: var(--accent); }
+
+/* Features */
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.feature { background: var(--sheet); border: 1px solid var(--rule); padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.feature .tag { font-family: var(--font-mono); font-size: 0.72rem; color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* Module table */
+.tablewrap { overflow-x: auto; border: 1px solid var(--rule); background: var(--sheet); }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 0.93rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+td:first-child { font-family: var(--font-mono); font-size: 0.85rem; white-space: nowrap; color: var(--accent); }
+tr:last-child td { border-bottom: 0; }
+tr.group td { background: var(--paper); font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding-block: 6px; }
+
+/* Decisions */
+.decisions { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0; border-top: 1px solid var(--rule); }
+.decision { padding: 16px 18px 16px 0; border-bottom: 1px solid var(--rule); display: grid; gap: 6px; min-width: 0; }
+.decision p { font-size: 0.95rem; color: var(--muted); }
+.decision .why { color: var(--ink); }
+
+/* Results */
+.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.result { background: var(--sheet); border: 1px solid var(--rule); padding: 16px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.result img { max-width: 260px; justify-self: center; border: 0; }
+dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; font-size: 0.9rem; }
+dt { color: var(--muted); }
+dd { margin: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.85rem; }
+.pill { display: inline-block; font-family: var(--font-mono); font-size: 0.72rem; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.pill.ok { color: var(--ok); }
+
+/* Roadmap + limits */
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 32px; }
+ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+ul.plain li { display: grid; gap: 2px; padding-left: 16px; border-left: 2px solid var(--rule); }
+ul.plain li strong { font-weight: 600; }
+ul.plain li span { color: var(--muted); font-size: 0.93rem; }
+ul.plain.road li { border-left-color: var(--accent); }
+ul.plain.limits li { border-left-color: var(--warn); }
+
+
+footer { border-top: 1.5px solid var(--ink); padding-top: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+</style>
+
+<div class="wrap">
+
+<header>
+  <span class="label">Project overview · Rev C</span>
+  <h1>sketch2cad</h1>
+  <p class="lede">Turns a hand sketch and a short description into a parametric CAD model. The language model <strong>writes CAD code, not CAD files</strong>, and the code runs on a geometry kernel.</p>
+</header>
+
+<section aria-labelledby="io-h">
+  <div class="section-head"><span class="label">In / Out</span><h2 id="io-h">From sketch to solid</h2></div>
+  <div class="io">
+    <figure>
+      <img src="img/plate_sketch.png" alt="Hand-style sketch of a 100 by 60 mm plate with four corner holes and a central bore">
+      <figcaption>Input: sketch plus "100 × 60 × 8 mm, R6 corners, 4× Ø6, Ø24 bore"</figcaption>
+    </figure>
+    <span class="arrow" aria-hidden="true">→</span>
+    <figure>
+      <pre class="mono" style="margin:0; font-size:0.78rem; line-height:1.5; background:var(--sheet); border:1px solid var(--rule); padding:12px; overflow-x:auto;">length = 100.0
+width = 60.0
+thickness = 8.0
+corner_radius = 6.0
+hole_d = 6.0
+bore_d = 24.0
+
+result = (
+  cq.Workplane("XY")
+  .box(length, width, thickness)
+  .edges("|Z").fillet(corner_radius)
+  .faces("&gt;Z").workplane()
+  .hole(bore_d)
+  ...)</pre>
+      <figcaption>Generated: parametric CadQuery code</figcaption>
+    </figure>
+    <span class="arrow" aria-hidden="true">→</span>
+    <figure>
+      <img src="img/plate_iso.png" alt="Isometric render of the generated plate">
+      <figcaption>Result: valid solid, 100.0 × 60.0 × 8.0 mm</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section aria-labelledby="flow-h">
+  <div class="section-head"><span class="label">Pipeline</span><h2 id="flow-h">Generate, run, repair, review</h2></div>
+  <div class="diagram" role="img" aria-label="Pipeline: input goes to the model, which writes code; the code runs in a subprocess; errors loop back to the model; successful parts are rendered and reviewed by the model, mismatches loop back; final output is STEP, STL and the script.">
+    <svg viewBox="0 0 860 250" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head a" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <!-- review loop (top) -->
+      <path class="loop" d="M 595 92 C 595 30, 255 30, 255 92" marker-end="url(#aha)"/>
+      <text class="ll" x="425" y="40" text-anchor="middle">mismatch → corrected code</text>
+      <!-- fix loop (bottom) -->
+      <path class="loop" d="M 425 158 C 425 215, 255 215, 255 158" marker-end="url(#aha)"/>
+      <text class="ll" x="340" y="228" text-anchor="middle">error → traceback</text>
+
+      <rect class="box" x="10" y="92" width="140" height="66" rx="3"/>
+      <text class="t" x="80" y="130" text-anchor="middle">Input</text>
+
+      <rect class="box core" x="185" y="92" width="140" height="66" rx="3"/>
+      <text class="t" x="255" y="130" text-anchor="middle">Model</text>
+
+      <rect class="box" x="355" y="92" width="140" height="66" rx="3"/>
+      <text class="t" x="425" y="130" text-anchor="middle">Run</text>
+
+      <rect class="box" x="525" y="92" width="140" height="66" rx="3"/>
+      <text class="t" x="595" y="130" text-anchor="middle">Render + review</text>
+
+      <rect class="box" x="700" y="92" width="150" height="66" rx="3"/>
+      <text class="t" x="775" y="130" text-anchor="middle">Output</text>
+
+      <line class="ln" x1="150" y1="125" x2="183" y2="125" marker-end="url(#ah)"/>
+      <line class="ln" x1="325" y1="125" x2="353" y2="125" marker-end="url(#ah)"/>
+      <line class="ln" x1="495" y1="125" x2="523" y2="125" marker-end="url(#ah)"/>
+      <line class="ln" x1="665" y1="125" x2="698" y2="125" marker-end="url(#ah)"/>
+    </svg>
+  </div>
+  <div class="steps">
+    <div class="step"><span class="n">1 · Generate</span><h3>Model writes CadQuery code</h3>
+      <ul class="pts">
+        <li>Input: description, sketch and optional files (images, PDFs, text)</li>
+        <li>Output: a Python script that builds the part</li>
+        <li>All key dimensions sit at the top of the script, so they are easy to change</li>
+        <li>Assumptions about missing information are listed as comments</li>
+      </ul></div>
+    <div class="step"><span class="n">2 · Run and repair</span><h3>Errors go back to the model</h3>
+      <ul class="pts">
+        <li>On an error, the error message goes back to the model</li>
+        <li>The model fixes its own code, up to N times</li>
+      </ul></div>
+    <div class="step"><span class="n">3 · Visual self-review</span><h3>The model checks its result</h3>
+      <ul class="pts">
+        <li>The result is drawn from four directions and measured</li>
+        <li>The model compares the pictures with the description and the sketch</li>
+        <li>It confirms the result or sends a correction</li>
+        <li>A failed correction never replaces a working result</li>
+      </ul></div>
+  </div>
+</section>
+
+<section aria-labelledby="mod-h">
+  <div class="section-head"><span class="label" id="mod-h">Code base</span></div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>File</th><th>Responsibility</th><th>Key idea</th></tr></thead>
+      <tbody>
+        <tr class="group"><td colspan="3">Entry points</td></tr>
+        <tr><td>app.py</td><td>Streamlit web UI: inputs, live progress, 3D view, downloads</td><td>Thin shell, all logic lives in the pipeline</td></tr>
+        <tr><td>cli.py</td><td>Command-line tool with the same options</td><td>Same core, second front end</td></tr>
+        <tr class="group"><td colspan="3">Core</td></tr>
+        <tr><td>pipeline.py</td><td>The generate → run → fix → review loop</td><td>Full chat history is kept, so the model sees its own earlier attempts</td></tr>
+        <tr><td>prompts.py</td><td>System prompt and the follow-up prompts</td><td>An output contract: one code block, a variable named <code>result</code></td></tr>
+        <tr><td>project.py</td><td>Project files: inputs and all versions in one <code>.s2cad</code></td><td>Written atomically, so a crash never leaves a broken file</td></tr>
+        <tr><td>attachments.py</td><td>Sketches, images, PDFs and text files</td><td>Each file type is turned into something the model can read</td></tr>
+        <tr><td>pricing.py · ledger.py</td><td>Cost per call and the local spending log</td><td>The balance estimate the API itself cannot provide</td></tr>
+        <tr class="group"><td colspan="3">Model layer</td></tr>
+        <tr><td>providers/base.py</td><td><code>ModelProvider.complete(system, messages) → str</code></td><td>The only thing the pipeline depends on</td></tr>
+        <tr><td>providers/anthropic_provider.py</td><td>Claude implementation: images, streaming, effort, errors</td><td>Refusal fallback and stop-reason checks</td></tr>
+        <tr class="group"><td colspan="3">Execution and output</td></tr>
+        <tr><td>runner.py</td><td>Runs generated code in a subprocess with a timeout</td><td>Crashes and endless loops cannot take down the app</td></tr>
+        <tr><td>_exec_cad.py</td><td>Inside the subprocess: execute, validate, export</td><td>Handles parts and assemblies, checks every solid and measures overlaps</td></tr>
+        <tr><td>render.py</td><td>STL → four PNG views, one colour per part</td><td>Gives the model eyes on its own result</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="dec-h">
+  <div class="section-head"><span class="label">Decisions</span><h2 id="dec-h">Why it is built this way</h2></div>
+  <div class="decisions">
+    <div class="decision"><h3>Code instead of geometry files</h3><p class="why">LLMs write reliable code but cannot emit valid B-rep geometry.</p><p>The CAD kernel guarantees a real solid, and the script stays editable and parametric.</p></div>
+    <div class="decision"><h3>A single model interface</h3><p class="why">Swapping the model is one new class.</p><p>Opens the path to other vendors, local models and fine-tuned models without touching the pipeline.</p></div>
+    <div class="decision"><h3>Execution feedback</h3><p class="why">The kernel is the judge, not the model's own confidence.</p><p>Tracebacks turn one-shot generation into an iterative loop, like a developer reading a stack trace.</p></div>
+    <div class="decision"><h3>Visual self-review</h3><p class="why">Code that runs can still be the wrong part.</p><p>Renders plus measured dimensions let the model catch wrong orientation, missing holes or wrong sizes.</p></div>
+    <div class="decision"><h3>Process isolation</h3><p class="why">Generated code is untrusted input.</p><p>Subprocess, timeout and an import blocklist today; a no-network container for a hosted version.</p></div>
+    <div class="decision"><h3>Function before sketch</h3><p class="why">A rough drawing is not a specification.</p><p>The model ranks the described purpose above explicit dimensions, and both above the sketch. It notes in the code where it deviates from the drawing.</p></div>
+    <div class="decision"><h3>One file per project</h3><p class="why">A design is easy to share, archive and reopen.</p><p>A ZIP archive with a JSON index holds everything, so a project can be opened with any ZIP tool, even without the app.</p></div>
+    <div class="decision"><h3>Secrets out of git</h3><p class="why">The API key lives only in a local <code>.env</code>.</p><p>The repo ships <code>.env.example</code> as a template, and the server listens on localhost only.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="res-h">
+  <div class="section-head"><span class="label">Test runs</span><h2 id="res-h">Results so far</h2></div>
+  <div class="results">
+    <div class="result">
+      <h3>Motor mount plate</h3>
+      <img src="img/plate_iso.png" alt="Generated plate, isometric view">
+      <dl>
+        <dt>Input</dt><dd>sketch + description</dd>
+        <dt>Bounding box</dt><dd>100.004 × 60.004 × 8.007 mm</dd>
+        <dt>Fix attempts</dt><dd>0</dd>
+        <dt>Self-review</dt><dd><span class="pill ok">OK</span></dd>
+      </dl>
+    </div>
+    <div class="result">
+      <h3>L-bracket, 3 mm sheet</h3>
+      <img src="img/bracket_iso.png" alt="Generated L-bracket, isometric view">
+      <dl>
+        <dt>Input</dt><dd>description only</dd>
+        <dt>Bounding box</dt><dd>60.0 × 30.0 × 40.0 mm</dd>
+        <dt>Volume</dt><dd>8,321 mm³</dd>
+        <dt>Features</dt><dd>R3 bend, 2× Ø5 per leg</dd>
+      </dl>
+    </div>
+    <div class="result">
+      <h3>PCB enclosure (assembly)</h3>
+      <img src="img/enclosure_iso.png" alt="Generated enclosure: blue box with mounting flange and grey lid">
+      <dl>
+        <dt>Input</dt><dd>text file, then a change request with a sketch</dd>
+        <dt>Parts</dt><dd>box + lid, no overlap</dd>
+        <dt>Bounding box</dt><dd>100.0 × 60.0 × 24.0 mm</dd>
+        <dt>Cost (2 versions)</dt><dd>$0.19</dd>
+      </dl>
+    </div>
+  </div>
+  <p class="label" style="text-transform:none; letter-spacing:0;">Bounding boxes include the STL export tolerance of 0.05 mm. Cost per run: a few cents.</p>
+</section>
+
+<section aria-labelledby="road-h">
+  <div class="section-head"><span class="label">Next</span><h2 id="road-h">Roadmap and limits</h2></div>
+  <div class="two">
+    <div>
+      <ul class="plain road">
+        <li><strong>Evaluation set</strong><span>Sketches with reference parts, scored by volume and bounding box, to compare models and prompts objectively.</span></li>
+        <li><strong>Company CAD library (RAG)</strong><span>Retrieve similar existing parts and give their scripts to the model as examples.</span></li>
+        <li><strong>Fine-tuning</strong><span>Train an open model on sketch → CadQuery pairs from public datasets (DeepCAD, Text2CAD, CAD-Recode) plus company parts.</span></li>
+        <li><strong>More model backends</strong><span>Other vendors and local open-weight models behind the same interface.</span></li>
+      </ul>
+    </div>
+    <div>
+      <ul class="plain limits">
+        <li><strong>Small designs</strong><span>Parts and small assemblies. No free-form surfaces; components are placed by position, without mates.</span></li>
+        <li><strong>Dimensions must be given</strong><span>Scale cannot be read reliably from a drawing alone.</span></li>
+        <li><strong>Not a security sandbox</strong><span>The blocklist can be bypassed. A hosted version needs container isolation.</span></li>
+        <li><strong>One review round</strong><span>Could loop until confirmed, with a limit.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span class="label">sketch2cad · Rev C · 2026-11-18</span>
+  <span class="label">Built with Claude Code</span>
+</footer>
+
+</div>
